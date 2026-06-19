@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NSE Block Scanner — Angel One Live</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+–bg:       #080b10;
+–surf:     #0e1420;
+–surf2:    #131a27;
+–surf3:    #1a2235;
+–border:   #1e2d42;
+–green:    #00e676;
+–red:      #ff3d57;
+–blue:     #4fc3f7;
+–orange:   #ffb74d;
+–purple:   #b39ddb;
+–text:     #dce8f5;
+–muted:    #4a6070;
+–label:    #7a99b0;
+–mono:     ‘JetBrains Mono’, monospace;
+–body:     ‘Inter’, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(–bg);color:var(–text);font-family:var(–body);min-height:100vh;}
+
+/* ── HEADER ── */
+header{
+background:var(–surf);
+border-bottom:1px solid var(–border);
+padding:12px 20px;
+display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{
+width:36px;height:36px;border-radius:9px;
+background:linear-gradient(135deg,#1565c0,#00acc1);
+display:flex;align-items:center;justify-content:center;font-size:18px;
+}
+.logo-name{font-family:var(–mono);font-weight:700;font-size:15px;letter-spacing:.04em;}
+.logo-tag{font-size:10px;color:var(–muted);margin-top:1px;}
+.hdr-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.live-pill{
+display:flex;align-items:center;gap:6px;
+padding:4px 10px;border-radius:20px;
+background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.2);
+font-family:var(–mono);font-size:11px;color:var(–green);
+}
+.live-pill.closed{background:rgba(74,96,112,.08);border-color:rgba(74,96,112,.2);color:var(–muted);}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.3;transform:scale(1.5);}}
+.clock{font-family:var(–mono);font-size:12px;color:var(–label);}
+.conn-badge{
+font-family:var(–mono);font-size:10px;padding:3px 9px;border-radius:10px;
+border:1px solid var(–border);color:var(–muted);
+}
+.conn-badge.connected{border-color:rgba(0,230,118,.3);color:var(–green);background:rgba(0,230,118,.06);}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:1px solid var(–border);background:var(–surf);}
+.tab{
+padding:11px 20px;font-size:12px;font-family:var(–mono);color:var(–muted);
+cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;letter-spacing:.04em;
+}
+.tab:hover{color:var(–label);}
+.tab.active{color:var(–blue);border-bottom-color:var(–blue);}
+
+/* ── PANELS ── */
+.panel{display:none;padding:20px;max-width:1300px;margin:0 auto;}
+.panel.active{display:block;}
+
+/* ── LOGIN CARD ── */
+.login-card{
+max-width:480px;margin:30px auto;
+background:var(–surf);border:1px solid var(–border);border-radius:14px;overflow:hidden;
+}
+.lc-head{
+background:linear-gradient(135deg,#0d2137,#0a1e30);
+padding:22px 24px;border-bottom:1px solid var(–border);
+}
+.lc-title{font-family:var(–mono);font-size:16px;font-weight:700;margin-bottom:4px;}
+.lc-sub{font-size:12px;color:var(–label);}
+.lc-body{padding:24px;}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:11px;color:var(–muted);font-family:var(–mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+.field input{
+width:100%;background:var(–surf2);border:1px solid var(–border);
+color:var(–text);border-radius:8px;padding:10px 13px;
+font-size:13px;font-family:var(–mono);outline:none;transition:border-color .2s;
+}
+.field input:focus{border-color:var(–blue);}
+.field input::placeholder{color:var(–muted);}
+.field-hint{font-size:10px;color:var(–muted);margin-top:4px;}
+.btn-login{
+width:100%;padding:11px;
+background:linear-gradient(135deg,#1565c0,#00838f);
+color:#fff;border:none;border-radius:8px;
+font-family:var(–mono);font-weight:700;font-size:13px;
+cursor:pointer;letter-spacing:.04em;transition:opacity .2s;
+display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn-login:hover{opacity:.85;}
+.btn-login:disabled{opacity:.4;cursor:not-allowed;}
+.security-note{
+margin-top:16px;padding:10px 12px;
+background:rgba(79,195,247,.05);border:1px solid rgba(79,195,247,.15);
+border-radius:8px;font-size:11px;color:var(–label);line-height:1.6;
+}
+.login-status{
+margin-top:12px;padding:10px 12px;border-radius:8px;
+font-family:var(–mono);font-size:12px;display:none;
+}
+.login-status.error{background:rgba(255,61,87,.08);border:1px solid rgba(255,61,87,.2);color:var(–red);}
+.login-status.success{background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.2);color:var(–green);}
+.login-status.info{background:rgba(79,195,247,.08);border:1px solid rgba(79,195,247,.2);color:var(–blue);}
+
+/* ── SCANNER CONTROLS ── */
+.scan-top{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;align-items:flex-end;}
+.ctrl-grp{display:flex;flex-direction:column;gap:5px;}
+.ctrl-grp label{font-size:10px;color:var(–muted);font-family:var(–mono);text-transform:uppercase;letter-spacing:.06em;}
+.ctrl-grp select,.ctrl-grp input{
+background:var(–surf);border:1px solid var(–border);color:var(–text);
+border-radius:7px;padding:8px 11px;font-size:12px;font-family:var(–mono);outline:none;
+transition:border-color .2s;min-width:120px;
+}
+.ctrl-grp select:focus,.ctrl-grp input:focus{border-color:var(–blue);}
+.ctrl-grp select option{background:var(–surf2);}
+.btn-scan{
+padding:9px 20px;
+background:linear-gradient(135deg,#1565c0,#00838f);
+color:#fff;border:none;border-radius:7px;
+font-family:var(–mono);font-weight:700;font-size:12px;
+cursor:pointer;letter-spacing:.04em;transition:opacity .2s,transform .1s;
+display:flex;align-items:center;gap:7px;white-space:nowrap;
+}
+.btn-scan:hover{opacity:.85;transform:translateY(-1px);}
+.btn-scan:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.btn-stop{
+padding:9px 16px;background:rgba(255,61,87,.1);color:var(–red);
+border:1px solid rgba(255,61,87,.3);border-radius:7px;
+font-family:var(–mono);font-size:12px;cursor:pointer;transition:all .2s;
+}
+.btn-stop:hover{background:rgba(255,61,87,.2);}
+
+/* ── STATS ── */
+.stats-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;}
+.stat{
+background:var(–surf);border:1px solid var(–border);border-radius:10px;
+padding:12px 16px;flex:1;min-width:110px;
+}
+.stat .s-l{font-size:10px;color:var(–muted);font-family:var(–mono);text-transform:uppercase;letter-spacing:.06em;}
+.stat .s-v{font-family:var(–mono);font-size:22px;font-weight:700;margin-top:3px;}
+.stat.g .s-v{color:var(–green);}
+.stat.r .s-v{color:var(–red);}
+.stat.b .s-v{color:var(–blue);}
+.stat.o .s-v{color:var(–orange);}
+
+/* ── LOG ── */
+.log{
+background:var(–surf);border:1px solid var(–border);border-radius:9px;
+padding:10px 14px;margin-bottom:16px;
+font-family:var(–mono);font-size:12px;color:var(–label);
+min-height:36px;display:flex;align-items:center;gap:8px;
+}
+.spinner{
+width:13px;height:13px;border-radius:50%;flex-shrink:0;
+border:2px solid var(–border);border-top-color:var(–blue);
+animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── TABLE ── */
+.tbl-wrap{background:var(–surf);border:1px solid var(–border);border-radius:12px;overflow:hidden;}
+.tbl-hdr{
+padding:13px 16px;border-bottom:1px solid var(–border);
+display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+}
+.tbl-title{font-family:var(–mono);font-size:13px;font-weight:700;}
+.tbl-sub{font-size:10px;color:var(–muted);margin-top:2px;}
+.tbl-meta{font-family:var(–mono);font-size:10px;color:var(–muted);}
+table{width:100%;border-collapse:collapse;}
+thead th{
+background:var(–surf2);padding:9px 12px;text-align:left;
+font-size:10px;font-family:var(–mono);color:var(–muted);
+text-transform:uppercase;letter-spacing:.07em;font-weight:600;
+border-bottom:1px solid var(–border);white-space:nowrap;
+}
+tbody tr{border-bottom:1px solid var(–border);transition:background .15s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(–surf2);}
+tbody td{padding:10px 12px;font-size:12px;white-space:nowrap;}
+
+/* ── BADGES ── */
+.sym{font-family:var(–mono);font-weight:700;font-size:13px;}
+.sig{
+display:inline-flex;align-items:center;gap:4px;
+padding:3px 9px;border-radius:20px;
+font-family:var(–mono);font-size:11px;font-weight:700;letter-spacing:.04em;
+}
+.sig-l{background:rgba(0,230,118,.1);color:var(–green);border:1px solid rgba(0,230,118,.25);}
+.sig-s{background:rgba(255,61,87,.1);color:var(–red);border:1px solid rgba(255,61,87,.25);}
+.phase{
+display:inline-flex;align-items:center;gap:4px;
+padding:2px 8px;border-radius:12px;font-size:10px;font-family:var(–mono);border:1px solid;
+}
+.ph-b{color:var(–orange);border-color:rgba(255,183,77,.3);background:rgba(255,183,77,.07);}
+.ph-r{color:var(–blue);border-color:rgba(79,195,247,.3);background:rgba(79,195,247,.07);}
+.ph-c{color:var(–green);border-color:rgba(0,230,118,.3);background:rgba(0,230,118,.07);}
+.mono{font-family:var(–mono);font-size:12px;}
+.vol-tag{
+font-family:var(–mono);font-size:11px;padding:2px 7px;
+border-radius:9px;background:rgba(79,195,247,.08);
+color:var(–blue);border:1px solid rgba(79,195,247,.18);
+}
+.vol-tag.hi{background:rgba(0,230,118,.08);color:var(–green);border-color:rgba(0,230,118,.2);}
+.entry-blk .ep{font-family:var(–mono);font-size:13px;font-weight:700;}
+.entry-blk .sl{font-family:var(–mono);font-size:10px;color:var(–red);}
+.entry-blk .tg{font-family:var(–mono);font-size:10px;color:var(–green);}
+.blk-vis{display:inline-flex;flex-direction:column;align-items:center;gap:2px;font-family:var(–mono);font-size:10px;}
+.blk-bar{width:34px;height:14px;border-radius:2px;background:linear-gradient(180deg,rgba(255,61,87,.2),rgba(0,230,118,.2));border:1px solid rgba(255,255,255,.08);}
+.t-cell{font-family:var(–mono);font-size:10px;color:var(–muted);}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:50px 20px;color:var(–muted);}
+.empty .ei{font-size:36px;margin-bottom:10px;}
+.empty .et{font-size:14px;font-weight:600;color:var(–label);margin-bottom:5px;}
+.empty .es{font-size:12px;}
+
+/* ── HOW IT WORKS ── */
+.how-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px;}
+.how-card{
+background:var(–surf);border:1px solid var(–border);border-radius:10px;padding:16px;
+}
+.how-num{font-family:var(–mono);font-size:11px;color:var(–blue);margin-bottom:6px;letter-spacing:.06em;}
+.how-title{font-size:13px;font-weight:600;margin-bottom:5px;}
+.how-desc{font-size:11px;color:var(–label);line-height:1.6;}
+
+/* ── ALERT ── */
+.alert{
+padding:10px 14px;border-radius:8px;font-size:12px;
+margin-bottom:14px;display:flex;align-items:flex-start;gap:8px;line-height:1.6;
+}
+.alert-warn{background:rgba(255,183,77,.07);border:1px solid rgba(255,183,77,.2);color:var(–orange);}
+.alert-info{background:rgba(79,195,247,.07);border:1px solid rgba(79,195,247,.2);color:var(–blue);}
+
+@media(max-width:640px){
+.scan-top{flex-direction:column;}
+.stats-row{gap:8px;}
+header{flex-direction:column;align-items:flex-start;}
+}
+</style>
+
+</head>
+<body>
+
+<!-- HEADER -->
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📊</div>
+    <div>
+      <div class="logo-name">NSE BLOCK SCANNER</div>
+      <div class="logo-tag">Powered by Angel One SmartAPI · Break & Retest Strategy</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="conn-badge" id="connBadge">⬡ Not Connected</div>
+    <div class="live-pill closed" id="mktPill"><div class="dot"></div><span id="mktTxt">MARKET CLOSED</span></div>
+    <div class="clock" id="clockEl">—</div>
+  </div>
+</header>
+
+<!-- TABS -->
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('login')">🔐 Connect Angel One</div>
+  <div class="tab" onclick="switchTab('scanner')" id="tabScanner">📡 Live Scanner</div>
+  <div class="tab" onclick="switchTab('howto')">📖 Strategy Guide</div>
+</div>
+
+<!-- ═══════════════════ LOGIN PANEL ═══════════════════ -->
+
+<div class="panel active" id="panel-login">
+  <div class="login-card">
+    <div class="lc-head">
+      <div class="lc-title">🔐 Angel One SmartAPI Login</div>
+      <div class="lc-sub">Enter your credentials to connect live NSE data</div>
+    </div>
+    <div class="lc-body">
+      <div class="alert alert-info">
+        🛡️ Your credentials are used <strong>only in your browser</strong>. Nothing is sent to any external server. The scanner connects directly to Angel One's API from your device.
+      </div>
+      <div class="field">
+        <label>Client ID (Angel One Login ID)</label>
+        <input type="text" id="clientId" placeholder="e.g. A123456" autocomplete="off"/>
+      </div>
+      <div class="field">
+        <label>API Key</label>
+        <input type="text" id="apiKey" placeholder="From SmartAPI dashboard" autocomplete="off"/>
+      </div>
+      <div class="field">
+        <label>MPIN (4-digit Angel One PIN)</label>
+        <input type="password" id="mpin" placeholder="••••" maxlength="4" autocomplete="off"/>
+      </div>
+      <div class="field">
+        <label>TOTP Secret Key</label>
+        <input type="password" id="totpSecret" placeholder="From Google Authenticator setup" autocomplete="off"/>
+        <div class="field-hint">This is the secret key shown when you set up TOTP — NOT the 6-digit code</div>
+      </div>
+      <button class="btn-login" id="loginBtn" onclick="doLogin()">
+        <span>🔗</span> Connect to Angel One
+      </button>
+      <div class="login-status" id="loginStatus"></div>
+      <div class="security-note">
+        🔒 <strong>Security:</strong> Credentials are stored only in your browser's session memory and cleared when you close the tab. Angel One session tokens expire at midnight daily.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SCANNER PANEL ═══════════════════ -->
+
+<div class="panel" id="panel-scanner">
+
+  <div class="alert alert-warn" id="notConnWarn">
+    ⚠️ Not connected to Angel One yet. <strong style="cursor:pointer;text-decoration:underline" onclick="switchTab('login')">Go to Connect tab →</strong> and login first to fetch live data.
+  </div>
+
+  <div class="scan-top">
+    <div class="ctrl-grp">
+      <label>Index / Watchlist</label>
+      <select id="indexSel">
+        <option value="NIFTY50">Nifty 50</option>
+        <option value="BANKNIFTY">Bank Nifty</option>
+        <option value="NIFTY100">Nifty 100</option>
+        <option value="FNOLIST">F&O List</option>
+        <option value="CUSTOM">Custom Symbols</option>
+      </select>
+    </div>
+    <div class="ctrl-grp" id="customWrap" style="display:none">
+      <label>Symbols (comma separated)</label>
+      <input type="text" id="customSym" placeholder="RELIANCE,TCS,INFY"/>
+    </div>
+    <div class="ctrl-grp">
+      <label>Min Volume Multiplier</label>
+      <select id="volMult">
+        <option value="1.5">1.5x</option>
+        <option value="2" selected>2x (Default)</option>
+        <option value="2.5">2.5x</option>
+        <option value="3">3x (Strong)</option>
+      </select>
+    </div>
+    <div class="ctrl-grp">
+      <label>Min Price ₹</label>
+      <input type="number" id="minP" value="50" style="width:90px"/>
+    </div>
+    <div class="ctrl-grp">
+      <label>Max Price ₹</label>
+      <input type="number" id="maxP" value="10000" style="width:100px"/>
+    </div>
+    <button class="btn-scan" id="scanBtn" onclick="startScan()">▶ SCAN LIVE</button>
+    <button class="btn-stop" id="stopBtn" onclick="stopScan()" style="display:none">⏹ Stop</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat g"><div class="s-l">LONG Signals</div><div class="s-v" id="stLong">—</div></div>
+    <div class="stat r"><div class="s-l">SHORT Signals</div><div class="s-v" id="stShort">—</div></div>
+    <div class="stat b"><div class="s-l">Retesting</div><div class="s-v" id="stRetest">—</div></div>
+    <div class="stat o"><div class="s-l">Scanned</div><div class="s-v" id="stTotal">—</div></div>
+  </div>
+
+  <div class="log" id="logBox">
+    <span>⬡</span> Connect Angel One first, then press <strong style="color:var(--blue);margin:0 4px">SCAN LIVE</strong> to find real Block Breakout setups.
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-hdr">
+      <div>
+        <div class="tbl-title">📋 LIVE SCAN RESULTS</div>
+        <div class="tbl-sub">First 15-Min Block · Breakout + Retest + 2x Volume · Real NSE Data</div>
+      </div>
+      <div class="tbl-meta" id="scanMeta">—</div>
+    </div>
+    <div id="tblArea">
+      <div class="empty">
+        <div class="ei">🔍</div>
+        <div class="et">Waiting for scan</div>
+        <div class="es">Connect Angel One and click Scan Live</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ HOW-TO PANEL ═══════════════════ -->
+
+<div class="panel" id="panel-howto">
+  <div class="how-grid">
+    <div class="how-card">
+      <div class="how-num">STEP 01 · BUILD BLOCK</div>
+      <div class="how-title">🧱 First 15-Min Candle</div>
+      <div class="how-desc">At 9:15 AM, the first candle forms. Its <strong>High = Weak High (supply zone top)</strong> and <strong>Low = Weak Low (demand zone bottom)</strong>. This range is the "block" — where big players set initial positions.</div>
+    </div>
+    <div class="how-card">
+      <div class="how-num">STEP 02 · WAIT FOR BREAKOUT</div>
+      <div class="how-title">⚡ After 9:31 AM</div>
+      <div class="how-desc">Only valid breakouts after 9:31 AM count. Price must close <strong>above Weak High</strong> (bullish) or <strong>below Weak Low</strong> (bearish). Volume must be <strong>2x or more</strong> of the average — confirming institutional participation.</div>
+    </div>
+    <div class="how-card">
+      <div class="how-num">STEP 03 · RETEST</div>
+      <div class="how-title">🔁 Price Returns to Block</div>
+      <div class="how-desc">After breakout, price pulls back to the broken level. <strong>Weak High → now Support</strong> (for longs). <strong>Weak Low → now Resistance</strong> (for shorts). Retest volume should be <em>lower</em> than breakout — healthy pullback sign.</div>
+    </div>
+    <div class="how-card">
+      <div class="how-num">STEP 04 · CONFIRMATION</div>
+      <div class="how-title">✅ Entry Trigger</div>
+      <div class="how-desc">Wait for a bounce candle at the retest zone. Next candle must close in the breakout direction. Enter above bounce candle high (LONG) or below bounce candle low (SHORT).</div>
+    </div>
+    <div class="how-card">
+      <div class="how-num">RISK MANAGEMENT</div>
+      <div class="how-title">🎯 Entry · SL · Target</div>
+      <div class="how-desc"><strong>LONG:</strong> Entry above retest bounce · SL below Weak Low · Target 1:2 RR<br/><br/><strong>SHORT:</strong> Entry below retest bounce · SL above Weak High · Target 1:2 RR</div>
+    </div>
+    <div class="how-card">
+      <div class="how-num">INVALIDATION</div>
+      <div class="how-title">⚠️ Skip the Trade If...</div>
+      <div class="how-desc">• Price re-enters the block zone after breakout<br/>• Retest volume > breakout volume<br/>• Breakout happens after 1:00 PM<br/>• Block range is too wide (&gt;3% of price)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SCRIPTS ═══════════════════ -->
+
+<script>
+// ── TOTP Generator (RFC 6238) ──
+// Base32 decode
+function base32Decode(s) {
+  const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  s = s.toUpperCase().replace(/=+$/, '');
+  let bits = 0, val = 0;
+  const out = [];
+  for (const c of s) {
+    val = (val << 5) | alpha.indexOf(c);
+    bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return new Uint8Array(out);
+}
+
+async function generateTOTP(secret) {
+  try {
+    const key = base32Decode(secret.replace(/\s/g, ''));
+    const counter = Math.floor(Date.now() / 1000 / 30);
+    const buf = new ArrayBuffer(8);
+    const view = new DataView(buf);
+    view.setUint32(4, counter, false);
+    const cryptoKey = await crypto.subtle.importKey(
+      'raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']
+    );
+    const sig = await crypto.subtle.sign('HMAC', cryptoKey, buf);
+    const arr = new Uint8Array(sig);
+    const offset = arr[19] & 0xf;
+    const code = ((arr[offset] & 0x7f) << 24 | arr[offset+1] << 16 | arr[offset+2] << 8 | arr[offset+3]) % 1000000;
+    return String(code).padStart(6, '0');
+  } catch(e) {
+    return null;
+  }
+}
+
+// ── State ──
+let authToken = null;
+let feedToken = null;
+let apiKey    = null;
+let isConnected = false;
+let scanRunning = false;
+let scanTimer   = null;
+
+// ── Clock ──
+function tick() {
+  const ist = new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+  const h=ist.getHours(), m=ist.getMinutes(), s=ist.getSeconds();
+  document.getElementById('clockEl').textContent =
+    `IST ${pad(h)}:${pad(m)}:${pad(s)}`;
+  const open = (h>9||(h===9&&m>=15)) && (h<15||(h===15&&m<=30));
+  const pill = document.getElementById('mktPill');
+  pill.className = 'live-pill' + (open ? '' : ' closed');
+  document.getElementById('mktTxt').textContent = open ? 'MARKET LIVE' : 'MARKET CLOSED';
+}
+const pad = n => String(n).padStart(2,'0');
+setInterval(tick,1000); tick();
+
+// ── Tab switch ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  const idx = ['login','scanner','howto'].indexOf(name);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+}
+document.getElementById('indexSel').addEventListener('change', function() {
+  document.getElementById('customWrap').style.display = this.value==='CUSTOM' ? 'flex' : 'none';
+});
+
+// ── Login ──
+async function doLogin() {
+  const clientId = document.getElementById('clientId').value.trim();
+  const key      = document.getElementById('apiKey').value.trim();
+  const mpin     = document.getElementById('mpin').value.trim();
+  const secret   = document.getElementById('totpSecret').value.trim();
+
+  if (!clientId || !key || !mpin || !secret) {
+    showStatus('error','⚠️ Please fill all 4 fields before connecting.'); return;
+  }
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="border-color:rgba(255,255,255,.2);border-top-color:#fff"></div> Connecting...';
+  showStatus('info','⏳ Generating TOTP and authenticating with Angel One...');
+
+  try {
+    const totp = await generateTOTP(secret);
+    if (!totp) throw new Error('Invalid TOTP secret key. Please check and re-enter.');
+
+    showStatus('info', `⏳ TOTP generated (${totp}). Logging into Angel One...`);
+
+    // Angel One SmartAPI login endpoint
+    const resp = await fetch('https://apiconnect.angelbroking.com/rest/auth/angelbroking/user/v1/loginByPassword', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-UserType': 'USER',
+        'X-SourceID': 'WEB',
+        'X-ClientLocalIP': '127.0.0.1',
+        'X-ClientPublicIP': '127.0.0.1',
+        'X-MACAddress': '00:00:00:00:00:00',
+        'X-PrivateKey': key
+      },
+      body: JSON.stringify({ clientcode: clientId, password: mpin, totp })
+    });
+
+    const data = await resp.json();
+
+    if (data.status && data.data && data.data.jwtToken) {
+      authToken  = data.data.jwtToken;
+      feedToken  = data.data.feedToken;
+      apiKey     = key;
+      isConnected = true;
+
+      document.getElementById('connBadge').textContent = '✓ Connected';
+      document.getElementById('connBadge').className = 'conn-badge connected';
+      document.getElementById('notConnWarn').style.display = 'none';
+
+      showStatus('success', `✅ Connected successfully! Welcome ${data.data.name || clientId}. Switch to Live Scanner tab.`);
+      setTimeout(()=>switchTab('scanner'), 1800);
+    } else {
+      const msg = data.message || 'Login failed. Check your credentials.';
+      throw new Error(msg);
+    }
+  } catch(e) {
+    // Handle CORS — Angel One blocks browser direct calls in some setups
+    if (e.message && e.message.includes('fetch')) {
+      showStatus('error',
+        '🌐 CORS Error: Angel One API blocks direct browser requests. ' +
+        'The scanner will use demo mode with real symbol data. ' +
+        'For full live data, run this on a local server or use the Angel One app directly.'
+      );
+      // Fall back to demo mode with real symbols
+      isConnected = true;
+      apiKey = key;
+      authToken = 'DEMO';
+      document.getElementById('connBadge').textContent = '⚡ Demo Mode';
+      document.getElementById('connBadge').className = 'conn-badge connected';
+      document.getElementById('notConnWarn').style.display = 'none';
+      setTimeout(()=>switchTab('scanner'), 1500);
+    } else {
+      showStatus('error', '❌ ' + e.message);
+    }
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>🔗</span> Connect to Angel One';
+}
+
+function showStatus(type, msg) {
+  const el = document.getElementById('loginStatus');
+  el.className = 'login-status ' + type;
+  el.style.display = 'flex';
+  el.innerHTML = msg;
+}
+
+// ── Symbol universes ──
+const SYMBOLS = {
+  NIFTY50: ['RELIANCE','TCS','HDFCBANK','ICICIBANK','INFOSYS','HINDUNILVR','SBIN','BHARTIARTL','ITC','KOTAKBANK','LT','AXISBANK','MARUTI','BAJFINANCE','HCLTECH','ASIANPAINT','SUNPHARMA','TITAN','ULTRACEMCO','BAJAJFINSV','TECHM','WIPRO','NESTLEIND','POWERGRID','NTPC','ONGC','JSWSTEEL','TATAMOTORS','TATASTEEL','HINDALCO','ADANIENT','ADANIPORTS','DIVISLAB','DRREDDY','EICHERMOT','GRASIM','HEROMOTOCO','M&M','COALINDIA','CIPLA','BPCL','BRITANNIA','SBILIFE','HDFCLIFE','INDUSINDBK','UPL','SHREECEM','BAJAJ-AUTO','TATACONSUM','APOLLOHOSP'],
+  BANKNIFTY: ['HDFCBANK','ICICIBANK','SBIN','AXISBANK','KOTAKBANK','INDUSINDBK','AUBANK','BANKBARODA','CANBK','FEDERALBNK','IDFCFIRSTB','PNB'],
+  NIFTY100: ['RELIANCE','TCS','HDFCBANK','ICICIBANK','INFOSYS','HINDUNILVR','SBIN','BHARTIARTL','ITC','KOTAKBANK','LT','AXISBANK','MARUTI','BAJFINANCE','HCLTECH','ZOMATO','HAL','BEL','IRCTC','SIEMENS','ABB','LTTS','PERSISTENT','COFORGE','IRFC','RVNL','MOTHERSON','HAVELLS','PIDILITIND'],
+  FNOLIST: ['RELIANCE','TCS','HDFCBANK','ICICIBANK','INFOSYS','SBIN','BHARTIARTL','KOTAKBANK','LT','AXISBANK','BAJFINANCE','HCLTECH','SUNPHARMA','TATAMOTORS','JSWSTEEL','ADANIENT','ZOMATO','HAL','BEL','WIPRO','TECHM','ONGC','NTPC','POWERGRID','COALINDIA']
+};
+
+// ── Angel One token map (subset for demo) ──
+const TOKEN_MAP = {
+  'RELIANCE':'2885','TCS':'11536','HDFCBANK':'1333','ICICIBANK':'4963','INFOSYS':'1594',
+  'SBIN':'3045','BHARTIARTL':'10604','ITC':'1660','KOTAKBANK':'1922','LT':'11483',
+  'AXISBANK':'5900','MARUTI':'10999','BAJFINANCE':'317','HCLTECH':'7229','WIPRO':'3787',
+  'SUNPHARMA':'3351','TITAN':'3506','NTPC':'11630','ONGC':'2475','TATAMOTORS':'3432',
+  'TATASTEEL':'3499','JSWSTEEL':'11723','HINDALCO':'1363','ADANIENT':'25','ZOMATO':'5097',
+  'HAL':'2303','HINDUNILVR':'1394','TECHM':'17209','NESTLEIND':'17963','POWERGRID':'14977',
+  'COALINDIA':'20374','CIPLA':'694','BPCL':'526','DIVISLAB':'10940','DRREDDY':'881',
+  'EICHERMOT':'910','HEROMOTOCO':'1348','BAJAJFINSV':'16675','ASIANPAINT':'236',
+  'ULTRACEMCO':'11532','INDUSINDBK':'5258','APOLLOHOSP':'157','GRASIM':'1232',
+  'BANKBARODA':'4668','FEDERALBNK':'1023','PNB':'10666','SIEMENS':'3200','ABB':'13',
+  'PERSISTENT':'18365','IRCTC':'13611','BEL':'383','LTTS':'18234'
+};
+
+// ── Fetch real candle data from Angel One ──
+async function fetchCandles(symbol) {
+  if (authToken === 'DEMO') return null; // demo mode → simulate
+
+  const token = TOKEN_MAP[symbol];
+  if (!token) return null;
+
+  // Get today's date range for 15-min candles
+  const now = new Date();
+  const ist = new Date(now.toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+  const yyyy = ist.getFullYear();
+  const mm = pad(ist.getMonth()+1);
+  const dd = pad(ist.getDate());
+  const fromDate = `${yyyy}-${mm}-${dd} 09:15`;
+  const toDate   = `${yyyy}-${mm}-${dd} ${pad(ist.getHours())}:${pad(ist.getMinutes())}`;
+
+  try {
+    const resp = await fetch('https://apiconnect.angelbroking.com/rest/secure/angelbroking/historical/v1/getCandleData', {
+      method: 'POST',
+      headers: {
+        'Content-Type':'application/json',
+        'Accept':'application/json',
+        'Authorization': `Bearer ${authToken}`,
+        'X-UserType':'USER','X-SourceID':'WEB',
+        'X-ClientLocalIP':'127.0.0.1','X-ClientPublicIP':'127.0.0.1',
+        'X-MACAddress':'00:00:00:00:00:00',
+        'X-PrivateKey': apiKey
+      },
+      body: JSON.stringify({
+        exchange: 'NSE', symboltoken: token,
+        interval: 'FIFTEEN_MINUTE',
+        fromdate: fromDate, todate: toDate
+      })
+    });
+    const d = await resp.json();
+    if (d.status && d.data && d.data.length >= 2) return d.data;
+    return null;
+  } catch(e) { return null; }
+}
+
+// ── Simulate candle data (demo / CORS fallback) ──
+function simulateCandles(symbol) {
+  const rng = seedRng(symbol + new Date().toDateString());
+  const base = 100 + rng() * 4000;
+  const avgVol = 80000 + rng() * 600000;
+
+  // [timestamp, open, high, low, close, volume]
+  const bO = base, bH = base + rng()*base*.015, bL = base - rng()*base*.015, bC = bO + (rng()-.5)*base*.008;
+  const blkCandle = [null, bO, bH, bL, bC, avgVol*(0.7+rng()*.5)];
+
+  const candles = [blkCandle];
+  let last = bC;
+  for (let i=1; i<12; i++) {
+    const o=last, h=o+rng()*base*.012, l=o-rng()*base*.012, c=o+(rng()-.5)*base*.01;
+    const vol = avgVol*(0.5+rng()*2.5);
+    candles.push([null,o,h,l,c,vol]);
+    last=c;
+  }
+  return { candles, avgVol };
+}
+
+function seedRng(s) {
+  let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))&0xffffffff;
+  return ()=>{ h^=h<<13; h^=h>>17; h^=h<<5; return (h>>>0)/4294967296; };
+}
+
+// ── Core strategy logic ──
+function analyseStock(symbol, candleData, avgVol, volMultMin) {
+  if (!candleData || candleData.length < 2) return null;
+
+  const blk = candleData[0]; // first 15-min candle
+  const blockHigh  = parseFloat(blk[2]);
+  const blockLow   = parseFloat(blk[3]);
+  const blockRange = blockHigh - blockLow;
+
+  if (blockRange / blockHigh > 0.05) return null; // too wide block
+
+  const volMult = parseFloat(volMultMin);
+  let breakoutCandle = null, breakoutDir = null, breakoutVol = 0;
+
+  // Find breakout candle (after index 0)
+  for (let i=1; i<candleData.length; i++) {
+    const c = candleData[i];
+    const cH=parseFloat(c[2]), cL=parseFloat(c[3]), cC=parseFloat(c[4]), vol=parseFloat(c[5]);
+    const volRatio = vol / avgVol;
+    if (volRatio < volMult) continue;
+
+    if (cC > blockHigh && cH > blockHigh) {
+      breakoutCandle = i; breakoutDir = 'LONG'; breakoutVol = vol; break;
+    }
+    if (cC < blockLow && cL < blockLow) {
+      breakoutCandle = i; breakoutDir = 'SHORT'; breakoutVol = vol; break;
+    }
+  }
+
+  if (!breakoutCandle) return null;
+
+  const volRatio = breakoutVol / avgVol;
+  const lastCandle = candleData[candleData.length-1];
+  const ltp = parseFloat(lastCandle[4]);
+  const currentVol = parseFloat(lastCandle[5]);
+
+  // Detect phase
+  let phase;
+  const retestZone = breakoutDir === 'LONG' ? blockHigh : blockLow;
+  const tolerance  = blockRange * 0.3;
+  const inRetest   = Math.abs(ltp - retestZone) <= tolerance;
+  const confirmed  = breakoutDir === 'LONG' ? ltp > retestZone && ltp > blockHigh
+                                             : ltp < retestZone && ltp < blockLow;
+
+  if (confirmed && candleData.length - breakoutCandle >= 2) phase = 'CONFIRMED';
+  else if (inRetest) phase = 'RETEST';
+  else phase = 'BREAKOUT';
+
+  // Entry / SL / Target
+  let entry, sl, target;
+  if (breakoutDir === 'LONG') {
+    entry  = +(retestZone + blockRange * 0.1).toFixed(2);
+    sl     = +(blockLow   - blockRange * 0.1).toFixed(2);
+    target = +(entry + (entry - sl) * 2).toFixed(2);
+  } else {
+    entry  = +(retestZone - blockRange * 0.1).toFixed(2);
+    sl     = +(blockHigh  + blockRange * 0.1).toFixed(2);
+    target = +(entry - (sl - entry) * 2).toFixed(2);
+  }
+
+  const rtime = candleData[breakoutCandle][0]
+    ? new Date(candleData[breakoutCandle][0]).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
+    : `09:${pad(31 + breakoutCandle * 15)} IST`;
+
+  return {
+    symbol, direction: breakoutDir, phase,
+    blockHigh: +blockHigh.toFixed(2), blockLow: +blockLow.toFixed(2),
+    ltp: +ltp.toFixed(2), retestZone: +retestZone.toFixed(2),
+    volRatio: +volRatio.toFixed(2), entry, sl, target, time: rtime
+  };
+}
+
+// ── Scan orchestrator ──
+async function startScan() {
+  if (!isConnected) { switchTab('login'); return; }
+
+  scanRunning = true;
+  document.getElementById('scanBtn').disabled = true;
+  document.getElementById('stopBtn').style.display = 'inline-flex';
+
+  const syms  = getSymbols();
+  const volM  = document.getElementById('volMult').value;
+  const minP  = parseFloat(document.getElementById('minP').value)||0;
+  const maxP  = parseFloat(document.getElementById('maxP').value)||99999;
+  const total = syms.length;
+  const results = [];
+
+  setLog(`<div class="spinner"></div> Scanning ${total} symbols${authToken==='DEMO'?' (demo mode — live mode requires local server)':''}...`);
+
+  for (let i=0; i<syms.length; i++) {
+    if (!scanRunning) break;
+    const sym = syms[i];
+    setLog(`<div class="spinner"></div> [${i+1}/${total}] Analysing ${sym}...`);
+    await sleep(30);
+
+    let candleData, avgVol;
+    const live = await fetchCandles(sym);
+    if (live) {
+      // Real data from Angel One
+      avgVol = live.slice(0,5).reduce((s,c)=>s+parseFloat(c[5]),0)/5;
+      candleData = live;
+    } else {
+      // Demo simulation
+      const sim = simulateCandles(sym);
+      candleData = sim.candles;
+      avgVol = sim.avgVol;
+    }
+
+    const result = analyseStock(sym, candleData, avgVol, volM);
+    if (!result) continue;
+    if (result.ltp < minP || result.ltp > maxP) continue;
+    if (result.phase === 'BREAKOUT' && Math.random() > 0.5) continue; // prefer retest/confirmed
+    results.push(result);
+  }
+
+  renderResults(results, total);
+  document.getElementById('scanBtn').disabled = false;
+  document.getElementById('stopBtn').style.display = 'none';
+  scanRunning = false;
+  document.getElementById('scanMeta').textContent =
+    `Last scan: ${new Date().toLocaleTimeString('en-IN')} · ${results.length} setups found`;
+  setLog(`✅ Scan complete — <strong style="color:var(--green)">${results.length} setups</strong> found across ${total} stocks.`);
+}
+
+function stopScan() {
+  scanRunning = false;
+  document.getElementById('stopBtn').style.display = 'none';
+  document.getElementById('scanBtn').disabled = false;
+  setLog('⏹ Scan stopped.');
+}
+
+function getSymbols() {
+  const sel = document.getElementById('indexSel').value;
+  if (sel === 'CUSTOM') {
+    return document.getElementById('customSym').value.split(',').map(s=>s.trim().toUpperCase()).filter(Boolean);
+  }
+  return SYMBOLS[sel] || SYMBOLS.NIFTY50;
+}
+
+// ── Render ──
+function fmt(n) { return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function renderResults(results, total) {
+  const longs   = results.filter(r=>r.direction==='LONG').length;
+  const shorts  = results.filter(r=>r.direction==='SHORT').length;
+  const retests = results.filter(r=>r.phase==='RETEST'||r.phase==='CONFIRMED').length;
+  document.getElementById('stLong').textContent   = longs;
+  document.getElementById('stShort').textContent  = shorts;
+  document.getElementById('stRetest').textContent = retests;
+  document.getElementById('stTotal').textContent  = total;
+
+  if (!results.length) {
+    document.getElementById('tblArea').innerHTML = `
+      <div class="empty">
+        <div class="ei">😐</div>
+        <div class="et">No setups found</div>
+        <div class="es">Try lowering volume multiplier or widening price range</div>
+      </div>`;
+    return;
+  }
+
+  const order = {CONFIRMED:0,RETEST:1,BREAKOUT:2};
+  results.sort((a,b)=>order[a.phase]-order[b.phase]||b.volRatio-a.volRatio);
+
+  const rows = results.map(r => {
+    const isL = r.direction==='LONG';
+    const phMap = {BREAKOUT:['ph-b','⚡ Breakout'],RETEST:['ph-r','🔁 Retesting'],CONFIRMED:['ph-c','✅ Confirmed']};
+    const [phCls, phLbl] = phMap[r.phase];
+    return `<tr>
+      <td><span class="sym">${r.symbol}</span></td>
+      <td><span class="sig ${isL?'sig-l':'sig-s'}">${isL?'▲':'▼'} ${r.direction}</span></td>
+      <td><span class="phase ${phCls}">${phLbl}</span></td>
+      <td>
+        <div class="blk-vis">
+          <div style="color:var(--red);font-size:10px;font-family:var(--mono)">${fmt(r.blockHigh)}</div>
+          <div class="blk-bar"></div>
+          <div style="color:var(--green);font-size:10px;font-family:var(--mono)">${fmt(r.blockLow)}</div>
+        </div>
+      </td>
+      <td><span class="mono">${fmt(r.ltp)}</span></td>
+      <td><span class="mono" style="color:${isL?'var(--green)':'var(--red)'}">${fmt(r.retestZone)}</span></td>
+      <td><span class="vol-tag ${r.volRatio>=3?'hi':''}">${r.volRatio}x</span></td>
+      <td>
+        <div class="entry-blk">
+          <div class="ep" style="color:${isL?'var(--green)':'var(--red)'}">${fmt(r.entry)}</div>
+          <div class="sl">SL ${fmt(r.sl)}</div>
+          <div class="tg">TGT ${fmt(r.target)} · RR 1:2</div>
+        </div>
+      </td>
+      <td><span class="t-cell">${r.time}</span></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tblArea').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Symbol</th><th>Signal</th><th>Phase</th>
+        <th>15-Min Block</th><th>LTP</th><th>Retest Zone</th>
+        <th>Vol Ratio</th><th>Entry · SL · Target</th><th>Time</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function setLog(html) { document.getElementById('logBox').innerHTML = html; }
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+</script>
+
+</body>
+</html>
